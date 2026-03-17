@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSCRLDS — System Map</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #030712; --bg-card: #111827; --bg-inner: #1f2937;
+    --border: #374151; --border-dim: #1f2937;
+    --text: #f3f4f6; --text-dim: #9ca3af; --text-muted: #6b7280; --text-faint: #4b5563;
+    --indigo: #6366f1; --amber: #f59e0b; --emerald: #10b981; --pink: #ec4899;
+    --indigo-light: #818cf8; --emerald-light: #34d399; --orange-light: #fb923c; --pink-light: #f472b6;
+    --green: #22c55e; --yellow: #eab308; --orange: #f97316; --red: #ef4444;
+    --indigo-bg: rgba(99,102,241,0.12); --red-bg: rgba(239,68,68,0.15);
+    --indigo-bg2: rgba(99,102,241,0.08); --pink-bg: rgba(236,72,153,0.12);
+  }
+
+  body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; }
+  code, .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .container { max-width: 720px; margin: 0 auto; padding: 2rem 1.5rem; }
+
+  /* Header */
+  .header h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+  .header .subtitle { font-size: 0.875rem; color: var(--text-dim); margin-top: 0.25rem; }
+  .header .tagline { font-size: 0.875rem; color: var(--text-muted); margin-top: 0.75rem; }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 4px; background: var(--bg-card); border-radius: 8px; padding: 4px; width: fit-content; margin: 1.5rem 0; }
+  .tab { padding: 6px 16px; border-radius: 6px; font-size: 0.875rem; border: none; cursor: pointer; background: transparent; color: var(--text-muted); transition: all 0.15s; }
+  .tab:hover { color: var(--text-dim); }
+  .tab.active { background: var(--bg-inner); color: var(--text); font-weight: 500; }
+
+  /* Cards */
+  .card { border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 12px; transition: border-color 0.15s; }
+  .card:hover { border-color: var(--text-muted); }
+  .card-header { padding: 12px 16px; cursor: pointer; display: flex; align-items: center; justify-content: space-between; }
+  .card-body { padding: 0 16px 12px; border-top: 1px solid var(--border-dim); }
+
+  /* Doc cards */
+  .doc-card { border-left-width: 3px; }
+  .doc-prefix { font-size: 0.75rem; font-weight: 700; border-radius: 4px; padding: 2px 8px; }
+  .doc-label { font-size: 0.875rem; font-weight: 600; }
+  .doc-desc { font-size: 0.75rem; color: var(--text-dim); margin-left: 8px; }
+  .doc-file { font-size: 0.75rem; color: var(--text-dim); margin: 8px 0; }
+  .section-row { padding: 6px 0; border-bottom: 1px solid var(--border-dim); }
+  .section-row:last-child { border-bottom: none; }
+  .section-id { font-size: 0.75rem; }
+  .section-name { font-size: 0.875rem; color: #e5e7eb; margin-left: 8px; }
+  .section-sub { font-size: 0.75rem; color: var(--text-dim); margin-left: 2rem; margin-top: 2px; }
+
+  /* Command cards */
+  .cmd-name { font-size: 0.875rem; font-weight: 700; color: var(--emerald-light); }
+  .cmd-arg { font-size: 0.875rem; color: var(--text-dim); }
+  .cmd-desc { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+  .cmd-io { display: flex; gap: 16px; margin-top: 8px; font-size: 0.75rem; color: var(--text-muted); }
+  .cmd-io span.val { color: var(--text-dim); }
+
+  /* Pipeline */
+  .pipeline-label { font-size: 0.75rem; font-weight: 600; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .phase-label { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; margin-top: 12px; }
+  .phase-children { margin-left: 12px; border-left: 1px solid var(--border); padding-left: 12px; }
+  .flow-node { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+  .node-id { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; }
+  .node-id.llm { background: var(--indigo-bg); color: var(--indigo-light); }
+  .node-id.code { background: var(--bg-inner); color: var(--text-dim); }
+  .node-label { font-size: 0.875rem; }
+  .node-label.llm { color: var(--text); }
+  .node-label.code { color: var(--text-muted); }
+  .node-tag { font-size: 0.75rem; padding: 2px 6px; border-radius: 4px; }
+  .node-tag.llm { background: rgba(99,102,241,0.15); color: #a5b4fc; }
+  .node-tag.code { background: var(--bg-inner); color: var(--text-muted); }
+  .node-note { font-size: 0.75rem; color: var(--text-muted); font-style: italic; }
+
+  /* Flags box */
+  .flags-box { margin-top: 16px; padding: 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); }
+  .flags-title { font-size: 0.75rem; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+  .flag-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .flag-name { font-size: 0.75rem; color: var(--yellow); }
+  .flag-desc { font-size: 0.75rem; color: var(--text-dim); }
+  .auto-detect { font-size: 0.75rem; color: var(--text-muted); margin-top: 12px; }
+
+  /* Scoring */
+  .scoring-title { font-size: 0.875rem; font-weight: 600; color: #d1d5db; margin-bottom: 8px; }
+  .gates-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .gate-card { padding: 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); }
+  .gate-card-title { font-size: 0.75rem; font-weight: 600; color: var(--amber); margin-bottom: 6px; }
+  .gate-item { font-size: 0.75rem; color: var(--text-muted); }
+
+  .quadrant-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .q-card { padding: 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); text-align: center; border-top-width: 2px; }
+  .q-letter { font-size: 1.125rem; font-weight: 700; }
+  .q-name { font-size: 0.75rem; font-weight: 600; color: #d1d5db; margin-top: 2px; }
+  .q-pts { font-size: 0.75rem; color: var(--text-dim); margin-top: 2px; }
+  .q-items { font-size: 0.75rem; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+
+  .verdict-row { display: flex; gap: 8px; }
+  .v-card { flex: 1; padding: 10px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); text-align: center; }
+  .v-range { font-size: 0.875rem; font-weight: 700; }
+  .v-label { font-size: 0.75rem; font-weight: 600; color: #d1d5db; margin-top: 2px; }
+  .v-action { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+  .ap-box { padding: 12px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); }
+  .ap-note { font-size: 0.75rem; color: var(--text-dim); margin-bottom: 8px; }
+  .ap-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ap-tag { font-size: 0.75rem; background: var(--red-bg); color: var(--red); border-radius: 4px; padding: 2px 8px; }
+
+  .path100 { margin-top: 16px; padding: 12px; border-radius: 8px; border: 1px solid rgba(99,102,241,0.25); background: rgba(49,46,129,0.1); }
+  .path100-title { font-size: 0.75rem; font-weight: 600; color: #a5b4fc; margin-bottom: 4px; }
+  .path100-text { font-size: 0.75rem; color: var(--text-muted); }
+
+  /* Outputs */
+  .output-card { padding: 16px; border-radius: 8px; background: var(--bg-card); border: 1px solid var(--border-dim); margin-bottom: 12px; }
+  .output-header { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+  .schema-tag { font-size: 0.75rem; border-radius: 4px; padding: 2px 8px; background: var(--pink-bg); color: var(--pink); }
+  .output-title { font-size: 0.875rem; font-weight: 600; color: #e5e7eb; }
+  .research-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .research-level { padding: 10px; border-radius: 6px; background: rgba(31,41,55,0.5); border: 1px solid var(--border-dim); }
+  .level-name { font-size: 0.75rem; font-weight: 600; color: #d1d5db; margin-bottom: 4px; }
+  .level-file { font-size: 0.75rem; color: rgba(52,211,153,0.65); }
+  .level-path { font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; }
+  .output-note { font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; }
+  .review-item { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .review-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .review-text { font-size: 0.75rem; color: var(--text-muted); }
+  .file-tags { display: flex; gap: 8px; margin-top: 8px; }
+  .file-tag { font-size: 0.75rem; color: rgba(52,211,153,0.65); background: rgba(31,41,55,0.5); border-radius: 4px; padding: 2px 8px; }
+
+  /* Footer */
+  .footer { margin-top: 2rem; padding-top: 1rem; border-top: 1px solid var(--border-dim); text-align: center; }
+  .footer p { font-size: 0.75rem; color: var(--text-faint); }
+
+  /* Utility */
+  .hidden { display: none; }
+  .mb-5 { margin-bottom: 1.25rem; }
+  .flex-row { display: flex; align-items: center; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .hint { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 16px; }
+  .ref-hint code { font-size: 0.75rem; }
+  .ref-hint .indigo { color: var(--indigo-light); }
+  .ref-hint .amber { color: var(--amber); }
+  .ref-hint .emerald { color: var(--emerald-light); }
+  .ref-hint .pink { color: var(--pink-light); }
+
+  @media (max-width: 640px) {
+    .quadrant-grid { grid-template-columns: repeat(2, 1fr); }
+    .verdict-row { flex-wrap: wrap; }
+    .research-grid { grid-template-columns: 1fr; }
+    .gates-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header" style="margin-bottom:2rem">
+    <h1>RSCRLDS</h1>
+    <p class="subtitle">Radically Simplified ClassRoots Learning Design System</p>
+    <p class="tagline">4 documents define the system. 6 commands run it. One command in, files out.</p>
+  </div>
+
+  <div class="tabs" id="tabs"></div>
+
+  <div id="view-commands" class="view"></div>
+  <div id="view-documents" class="view hidden"></div>
+  <div id="view-scoring" class="view hidden"></div>
+  <div id="view-outputs" class="view hidden"></div>
+
+  <div class="footer"><p>4 documents · 6 commands · One pipeline in, files out</p></div>
+</div>
+
+<script>
+// ── DATA ──
+
+const DOCS = [
+  { id:"F", label:"Foundation", file:"00_FOUNDATION.md", color:"#6366f1", desc:"What good looks like", sections:[
+    {id:"§1",name:"What This System Reviews"},
+    {id:"§2",name:"Design Philosophy",sub:"§2.1–§2.8 · CPA, variation, scaffolding, explore-first"},
+    {id:"§3",name:"Interaction Principles",sub:"§3.1–§3.5 · Concept encoding, feedback, archetypes"},
+    {id:"§4",name:"Visual Design",sub:"§4.1–§4.4 · Color meaning, dark backgrounds, consistency"},
+    {id:"§5",name:"Module Structure",sub:"§5.1–§5.5 · Content types, TGAR, 7 tropes, gradation"},
+    {id:"§6",name:"Applet Structure",sub:"§6.1–§6.5 · 6-stage progression, state machine, screen zones"},
+    {id:"§7",name:"Teacher Facilitation",sub:"§7.1–§7.4 · Self-sufficiency, zones, integration"},
+    {id:"§8",name:"Linguistic Standards",sub:"§8.1–§8.4 · Formalization, vocabulary, translation"},
+    {id:"§9",name:"Misconception Defense"},
+    {id:"§10",name:"Anti-Patterns"}
+  ]},
+  { id:"I", label:"Instruments", file:"01_INSTRUMENTS.md", color:"#f59e0b", desc:"How to evaluate", sections:[
+    {id:"§M",name:"Module Rubric",sub:"§M.0 Gates (G1–G9) · §M.1–§M.4 Quadrants (P, D, X, L) · 100 pts"},
+    {id:"§A",name:"Applet Rubric",sub:"§A.0 Gates (G1–G7) · §A.1–§A.4 Quadrants (P, D, X, L) · 100 pts"},
+    {id:"§C",name:"Anti-Pattern Checklist",sub:"3 shared + 6 applet-specific"},
+    {id:"§D",name:"Trace Scoring Guide",sub:"9 traces · How to walk a sequence"},
+    {id:"§E",name:"Recommendation Protocol",sub:"§E.1–§E.5 · 5 operations · Path to 100 · [needs-grounding] escape hatch"},
+    {id:"§G",name:"Structural Templates",sub:"§G.1 Module Facilitation Zones · §G.2 Applet Screen Zones"}
+  ]},
+  { id:"W", label:"Workflows", file:"02_WORKFLOWS.md", color:"#10b981", desc:"When and how", sections:[
+    {id:"§1",name:"Folder Convention",sub:"§1.1–§1.4 · Chapter/module structure, rules"},
+    {id:"§2",name:"Context Loading",sub:"How to read the Context column"},
+    {id:"§3",name:"Workflow 1 — Research Chapter",sub:"4 steps · LO + research briefs"},
+    {id:"§4",name:"Workflow 2 — Review Module",sub:"4 phases (A–D) · Research → Validate → Score → Compile"},
+    {id:"§5",name:"Workflow 3 — Review Applet",sub:"3 phases (A–C) · Research → Score → Compile"},
+    {id:"§6",name:"Workflow 4 — Review Batch",sub:"5 steps · Chapter-wide orchestration"},
+    {id:"§7",name:"Re-run Behavior",sub:"13 scenarios · 3 force flags"},
+    {id:"§8",name:"Command Interface",sub:"6 commands · Auto-detection"},
+    {id:"§9",name:"Workflow 5 — Render Review",sub:"6 steps · Pre-flight → thumbnails → blurbs → HTML"},
+    {id:"§10",name:"Workflow 6 — Build Revised PPT",sub:"6 steps · Blueprint spine → mine original → generate content → assemble PPT"}
+  ]},
+  { id:"S", label:"Schemas", file:"03_SCHEMAS.md", color:"#ec4899", desc:"Shape of outputs", sections:[
+    {id:"§1",name:"Research Output",sub:"§1.1 Chapter · §1.2 Module · §1.3 Applet"},
+    {id:"§2",name:"Review Output",sub:"Gate report → Quadrant scores → Path to 100 → Execution summary"},
+    {id:"§3",name:"Knowledge Trace",sub:"Chapter-level · [M##] and [M##:A#] tags"},
+    {id:"§4",name:"Batch Summary",sub:"Verdicts + cross-batch patterns + action sequence"},
+    {id:"§5",name:"Applet Extract",sub:"Working artifact · Not a deliverable"},
+    {id:"§6",name:"Render Output",sub:"Interactive HTML · Thumbnails · Blurbs · Path to 100 visual"},
+    {id:"§7",name:"Build Output",sub:"Revised PPTs · Module slides + Applet storyboards · Confidence incorporation"}
+  ]}
+];
+
+const COMMANDS = [
+  {cmd:"rscrlds research",arg:"<chapter-folder>",workflow:"§3",input:"chapter-scope.md",output:"LO_BRIEF.md + RESEARCH_BRIEF.md",steps:4,desc:"Derive LOs, validate module sequence, deep research across 5+ curricula"},
+  {cmd:"rscrlds review-module",arg:"<module-folder>",workflow:"§4",input:"Module .pptx",output:"MODULE_REVIEW.md + applet reviews",steps:"~18 (4 phases)",desc:"Research + ideal module blueprint → gates → score 4 quadrants (vetted against blueprint) → anti-patterns → compile Path to 100 → dispatch applet reviews"},
+  {cmd:"rscrlds review-applet",arg:"<storyboard.pptx>",workflow:"§5",input:"Storyboard .pptx",output:"APPLET_[N]_REVIEW.md",steps:"~12 (3 phases)",desc:"Research interactions → gates → score 4 quadrants → anti-patterns → compile Path to 100"},
+  {cmd:"rscrlds review-batch",arg:"<chapter-folder>",workflow:"§6",input:"Chapter with modules",output:"All reviews + BATCH_SUMMARY.md",steps:5,desc:"Chapter research → review every module (cascades to applets) → cross-batch analysis"},
+  {cmd:"rscrlds render",arg:"<review.md or folder>",workflow:"§9",input:"Review .md + source PPT",output:"Interactive HTML companion",steps:6,desc:"Pre-flight → extract thumbnails → parse review → generate blurbs → assemble interactive HTML"},
+  {cmd:"rscrlds build",arg:"<module-folder or storyboard.pptx>",workflow:"§10",input:"Blueprint + original PPT + review (optional)",output:"REVISED_MODULE.pptx or REVISED_APPLET_[N].pptx",steps:6,desc:"Blueprint spine → mine original for good elements → resolve [needs-grounding] tags via targeted Foundation lookup → generate slide/screen content with confidence-driven incorporation → assemble PPT"}
+];
+
+const FLAGS = [
+  {flag:"--force-research",desc:"Redo research even if files exist"},
+  {flag:"--force-review",desc:"Redo reviews even if files exist"},
+  {flag:"--force-all",desc:"Redo everything from scratch"},
+  {flag:"--all",desc:"Render/build every item in the folder tree (render and build)"}
+];
+
+const FLOW_DATA = {
+  "§3":{label:"Research Chapter",nodes:[
+    {id:1,label:"File check",type:"code"},
+    {id:2,label:"Derive LO",type:"llm"},
+    {id:3,label:"Deep research",type:"llm"},
+    {id:4,label:"Write files",type:"code"}
+  ]},
+  "§4":{label:"Review Module",nodes:[
+    {id:"A",label:"Phase A — Research",type:"phase",children:[
+      {id:"A1",label:"File check",type:"code"},
+      {id:"A2",label:"Derive module LO",type:"llm"},
+      {id:"A3",label:"Module research",type:"llm"},
+      {id:"A3b",label:"Build ideal module blueprint",type:"llm"},
+      {id:"A4",label:"Write files",type:"code"}
+    ]},
+    {id:"B",label:"Phase B — Validate & Extract",type:"phase",children:[
+      {id:"B1",label:"Asset check",type:"code"},
+      {id:"B2",label:"Pause if gaps",type:"code"},
+      {id:"B3",label:"Applet extract",type:"llm"}
+    ]},
+    {id:"C",label:"Phase C — Score",type:"phase",children:[
+      {id:"C1",label:"Gate check (G1–G9)",type:"llm"},
+      {id:"C2a",label:"Score Pedagogy (P)",type:"llm"},
+      {id:"C2b",label:"Score Design (D)",type:"llm"},
+      {id:"C2c",label:"Score Experience (X)",type:"llm"},
+      {id:"C2d",label:"Score Accessibility (L)",type:"llm"},
+      {id:"C3",label:"Anti-pattern scan",type:"llm"}
+    ]},
+    {id:"D",label:"Phase D — Compile & Dispatch",type:"phase",children:[
+      {id:"D1",label:"Compile review",type:"code",note:"[needs-grounding] tags pass through"},
+      {id:"D2",label:"Write knowledge trace",type:"llm"},
+      {id:"D3",label:"Dispatch applet reviews →",type:"code"},
+      {id:"D4",label:"Prompt: render HTML?",type:"code"}
+    ]}
+  ]},
+  "§5":{label:"Review Applet",nodes:[
+    {id:"A",label:"Phase A — Research",type:"phase",children:[
+      {id:"A1",label:"File check",type:"code"},
+      {id:"A2",label:"Interaction research",type:"llm"},
+      {id:"A2b",label:"Build ideal screen sequence",type:"llm"},
+      {id:"A3",label:"Write files",type:"code"}
+    ]},
+    {id:"B",label:"Phase B — Score",type:"phase",children:[
+      {id:"B1",label:"Gate check (G1–G7)",type:"llm"},
+      {id:"B2a",label:"Score Pedagogy (P)",type:"llm"},
+      {id:"B2b",label:"Score Design (D)",type:"llm"},
+      {id:"B2c",label:"Score Experience (X)",type:"llm"},
+      {id:"B2d",label:"Score Accessibility (L)",type:"llm"},
+      {id:"B3",label:"Anti-pattern scan",type:"llm"}
+    ]},
+    {id:"C",label:"Phase C — Compile",type:"phase",children:[
+      {id:"C1",label:"Compile review",type:"code",note:"[needs-grounding] tags pass through"},
+      {id:"C2",label:"Write knowledge trace",type:"llm"},
+      {id:"C3",label:"Prompt: render HTML?",type:"code"}
+    ]}
+  ]},
+  "§6":{label:"Review Batch",nodes:[
+    {id:1,label:"Discover modules",type:"code"},
+    {id:2,label:"Chapter research gate",type:"code",note:"→ triggers §3 if missing"},
+    {id:3,label:"Dispatch module reviews",type:"code",note:"→ triggers §4 per module"},
+    {id:4,label:"Cross-batch analysis",type:"llm"},
+    {id:5,label:"Compile batch summary",type:"code"}
+  ]},
+  "§9":{label:"Render Review",nodes:[
+    {id:1,label:"Pre-flight checks (P1–P6)",type:"code"},
+    {id:2,label:"Extract thumbnails from PPT",type:"code"},
+    {id:3,label:"Parse review structure",type:"code"},
+    {id:4,label:"Generate blurbs & annotations",type:"llm"},
+    {id:5,label:"Assemble HTML",type:"code"},
+    {id:6,label:"Write file",type:"code"}
+  ]},
+  "§10":{label:"Build Revised PPT",nodes:[
+    {id:1,label:"Pre-flight checks (P1–P4)",type:"code"},
+    {id:2,label:"Blueprint interpretation",type:"llm",note:"parallel with step 3 · resolves [needs-grounding] tags"},
+    {id:3,label:"Mine original PPT",type:"llm",note:"parallel with step 2"},
+    {id:4,label:"Generate slide/screen content",type:"llm"},
+    {id:5,label:"Assemble PPT",type:"code"},
+    {id:6,label:"Write file",type:"code"}
+  ]}
+};
+
+const VERDICTS = [
+  {range:"90–100",label:"Ship-ready",color:"#22c55e",action:"Accept"},
+  {range:"75–89",label:"Upgradeable",color:"#eab308",action:"Accept with improvements"},
+  {range:"50–74",label:"Rework",color:"#f97316",action:"Fix specific defects, re-review"},
+  {range:"< 50",label:"Redesign",color:"#ef4444",action:"Back to research"}
+];
+
+const MODULE_GATES = ["LO exists","CPA trace","Math Vault","Exit Question","Snapshots ≥3","Teacher self-sufficiency","No knowledge gaps","Applet integration","Video integration"];
+const APPLET_GATES = ["Clear LO","6-stage progression","Interactions serve thinking","Concept before procedure","State machine readable","Facilitation cues","Screen zones present"];
+const QUADRANTS = [
+  {q:"P",name:"Pedagogy",pts:25,color:"#818cf8",items:"CPA, TGAR, variation, misconceptions"},
+  {q:"D",name:"Design",pts:25,color:"#34d399",items:"Continuity, gradation, scaffolding, pacing"},
+  {q:"X",name:"Experience",pts:25,color:"#fb923c",items:"Visuals, facilitation, representations, agency"},
+  {q:"L",name:"Accessibility",pts:25,color:"#f472b6",items:"Vocabulary, language, geography, translation"}
+];
+const ANTI_PATTERNS = ["Abstract-first","Story > learning","Undisciplined variation","Click-to-reveal","Feedback inflation","Dead clicks","Decorative interaction","Scaffolding lock-in","Action without reasoning"];
+const REVIEW_SECTIONS = ["Header (name, type, LO, verdict)","Gate report (pass/fail table)","P scores + recommendations","D scores + recommendations","X scores + recommendations","L scores + recommendations","Anti-pattern defects + fixes","Total + verdict band","Slide/screen annotations","Path to 100 (sorted, grouped repair plan)","Execution summary (calls, tokens, time)"];
+const RESEARCH_LEVELS = [
+  {level:"Chapter",files:["LO_BRIEF.md","RESEARCH_BRIEF.md"],path:"chapter/output/research/"},
+  {level:"Module",files:["LO_BRIEF.md","RESEARCH_BRIEF.md","IDEAL_MODULE_BLUEPRINT.md"],path:"module/output/research/"},
+  {level:"Applet",files:["APPLET_[N]_RESEARCH.md","(includes ideal screen sequence)"],path:"module/output/research/"}
+];
+
+// ── STATE ──
+let currentView = "commands";
+let expandedCmd = null;
+let expandedDoc = null;
+
+// ── HELPERS ──
+function h(tag, attrs, ...children) {
+  const el = document.createElement(tag);
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => {
+    if (k === "style" && typeof v === "object") Object.assign(el.style, v);
+    else if (k.startsWith("on")) el.addEventListener(k.slice(2).toLowerCase(), v);
+    else if (k === "className") el.className = v;
+    else if (k === "innerHTML") el.innerHTML = v;
+    else el.setAttribute(k, v);
+  });
+  children.flat(Infinity).forEach(c => {
+    if (c == null) return;
+    el.appendChild(typeof c === "string" ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+
+// ── RENDERERS ──
+
+function renderFlowNode(node) {
+  if (node.type === "phase") {
+    return h("div", {style:{marginBottom:"12px"}},
+      h("div", {className:"phase-label"}, node.label),
+      h("div", {className:"phase-children"}, node.children.map(renderFlowNode))
+    );
+  }
+  const isLLM = node.type === "llm";
+  return h("div", {className:"flow-node"},
+    h("span", {className:"node-id mono " + (isLLM?"llm":"code")}, String(node.id)),
+    h("span", {className:"node-label " + (isLLM?"llm":"code")}, node.label),
+    h("span", {className:"node-tag " + (isLLM?"llm":"code")}, isLLM?"LLM":"code"),
+    node.note ? h("span", {className:"node-note"}, node.note) : null
+  );
+}
+
+function renderCommands() {
+  const el = document.getElementById("view-commands");
+  el.innerHTML = "";
+  el.appendChild(h("p", {className:"hint"}, "Click any command to see its pipeline. Each runs a workflow table top to bottom — no sub-agents, no orchestration complexity."));
+
+  COMMANDS.forEach((cmd, i) => {
+    const flow = FLOW_DATA[cmd.workflow];
+    const card = h("div", {className:"card"});
+    const header = h("div", {className:"card-header", onClick: () => { expandedCmd = expandedCmd === i ? null : i; renderCommands(); }},
+      h("div", null,
+        h("div", {className:"flex-row gap-2"},
+          h("code", {className:"cmd-name"}, cmd.cmd),
+          h("code", {className:"cmd-arg"}, " " + cmd.arg)
+        ),
+        h("p", {className:"cmd-desc"}, cmd.desc),
+        h("div", {className:"cmd-io"},
+          h("span", null, "In: ", h("span", {className:"val"}, cmd.input)),
+          h("span", null, "Out: ", h("span", {className:"val"}, cmd.output))
+        )
+      ),
+      h("span", {style:{fontSize:"0.75rem",color:"#6b7280"}}, expandedCmd === i ? "▾" : "▸")
+    );
+    card.appendChild(header);
+    if (expandedCmd === i && flow) {
+      const body = h("div", {className:"card-body", style:{paddingTop:"12px"}},
+        h("div", {className:"pipeline-label"}, "Pipeline: " + flow.label + " (Workflow " + cmd.workflow + ")"),
+        ...flow.nodes.map(renderFlowNode)
+      );
+      card.appendChild(body);
+    }
+    el.appendChild(card);
+  });
+
+  // Flags
+  const flagsBox = h("div", {className:"flags-box"},
+    h("p", {className:"flags-title"}, "Flags"),
+    ...FLAGS.map(f => h("div", {className:"flag-row"},
+      h("code", {className:"flag-name mono"}, f.flag),
+      h("span", {className:"flag-desc"}, f.desc)
+    )),
+    h("p", {className:"auto-detect"}, "Auto-detection: drop a path without a command — the system detects chapter vs. module vs. storyboard and runs the right workflow.")
+  );
+  el.appendChild(flagsBox);
+}
+
+function renderDocuments() {
+  const el = document.getElementById("view-documents");
+  el.innerHTML = "";
+  el.appendChild(h("p", {className:"hint ref-hint", innerHTML: 'Click any document to see its sections. Cross-references use the prefix: <code class="mono indigo">F§</code> Foundation · <code class="mono amber">I§</code> Instruments · <code class="mono emerald">W§</code> Workflows · <code class="mono pink">S§</code> Schemas'}));
+
+  DOCS.forEach(doc => {
+    const card = h("div", {className:"card doc-card", style:{borderLeftColor:doc.color}});
+    const header = h("div", {className:"card-header", onClick: () => { expandedDoc = expandedDoc === doc.id ? null : doc.id; renderDocuments(); }},
+      h("div", {className:"flex-row gap-3"},
+        h("span", {className:"doc-prefix mono", style:{backgroundColor:doc.color+"22",color:doc.color}}, doc.id + "§"),
+        h("span", {className:"doc-label"}, doc.label),
+        h("span", {className:"doc-desc"}, doc.desc)
+      ),
+      h("span", {style:{fontSize:"0.75rem",color:"#6b7280"}}, (expandedDoc === doc.id ? "▾ " : "▸ ") + doc.sections.length + " sections")
+    );
+    card.appendChild(header);
+    if (expandedDoc === doc.id) {
+      const body = h("div", {className:"card-body", style:{paddingTop:"8px"}},
+        h("p", {className:"doc-file mono"}, doc.file),
+        ...doc.sections.map(s => h("div", {className:"section-row"},
+          h("div", {className:"flex-row"},
+            h("span", {className:"section-id mono", style:{color:doc.color}}, s.id),
+            h("span", {className:"section-name"}, s.name)
+          ),
+          s.sub ? h("p", {className:"section-sub"}, s.sub) : null
+        ))
+      );
+      card.appendChild(body);
+    }
+    el.appendChild(card);
+  });
+}
+
+function renderScoring() {
+  const el = document.getElementById("view-scoring");
+  el.innerHTML = "";
+  el.appendChild(h("p", {className:"hint"}, "Three layers, in order. Gates block. Quadrants score. Anti-patterns flag."));
+
+  // Gates
+  const gatesSection = h("div", {className:"mb-5"},
+    h("h3", {className:"scoring-title"}, "1. Gates — pass/fail"),
+    h("div", {className:"gates-grid"},
+      h("div", {className:"gate-card"},
+        h("p", {className:"gate-card-title"}, "Module (9 gates)"),
+        ...MODULE_GATES.map((g,i) => h("div", {className:"gate-item"}, "G"+(i+1)+": "+g))
+      ),
+      h("div", {className:"gate-card"},
+        h("p", {className:"gate-card-title"}, "Applet (7 gates)"),
+        ...APPLET_GATES.map((g,i) => h("div", {className:"gate-item"}, "G"+(i+1)+": "+g))
+      )
+    )
+  );
+  el.appendChild(gatesSection);
+
+  // Quadrants
+  const qSection = h("div", {className:"mb-5"},
+    h("h3", {className:"scoring-title"}, "2. Quadrant scoring — 100 points"),
+    h("div", {className:"quadrant-grid"},
+      ...QUADRANTS.map(q => h("div", {className:"q-card", style:{borderTopColor:q.color}},
+        h("span", {className:"q-letter", style:{color:q.color}}, q.q),
+        h("p", {className:"q-name"}, q.name),
+        h("p", {className:"q-pts"}, q.pts + " pts"),
+        h("p", {className:"q-items"}, q.items)
+      ))
+    )
+  );
+  el.appendChild(qSection);
+
+  // Verdicts
+  const vSection = h("div", {className:"mb-5"},
+    h("h3", {className:"scoring-title"}, "Verdict bands"),
+    h("div", {className:"verdict-row"},
+      ...VERDICTS.map(v => h("div", {className:"v-card"},
+        h("span", {className:"v-range", style:{color:v.color}}, v.range),
+        h("p", {className:"v-label"}, v.label),
+        h("p", {className:"v-action"}, v.action)
+      ))
+    )
+  );
+  el.appendChild(vSection);
+
+  // Anti-patterns
+  const apSection = h("div", null,
+    h("h3", {className:"scoring-title"}, "3. Anti-pattern scan"),
+    h("div", {className:"ap-box"},
+      h("p", {className:"ap-note"}, "Independent check. Each hit = named defect + concrete fix."),
+      h("div", {className:"ap-tags"}, ...ANTI_PATTERNS.map(ap => h("span", {className:"ap-tag"}, ap)))
+    )
+  );
+  el.appendChild(apSection);
+
+  // Path to 100
+  const p100 = h("div", {className:"path100"},
+    h("p", {className:"path100-title"}, "Path to 100"),
+    h("p", {className:"path100-text"}, "Every deduction comes with a prescription. Recommendations carry confidence (high/medium/low) on prescriptive fields only — not on factual scores or classifications. Sorted by recoverable points, grouped by operation type (DELETE → INSERT → EDIT → REPLACE → ADD). Items tagged [needs-grounding] are resolved during build via targeted Foundation lookup.")
+  );
+  el.appendChild(p100);
+}
+
+function renderOutputs() {
+  const el = document.getElementById("view-outputs");
+  el.innerHTML = "";
+  el.appendChild(h("p", {className:"hint"}, "Every file the system produces. All conform to schemas in S§."));
+
+  // Research
+  const researchCard = h("div", {className:"output-card"},
+    h("div", {className:"output-header"},
+      h("span", {className:"schema-tag mono"}, "S§1"),
+      h("span", {className:"output-title"}, "Research Output")
+    ),
+    h("div", {className:"research-grid"},
+      ...RESEARCH_LEVELS.map(r => h("div", {className:"research-level"},
+        h("p", {className:"level-name"}, r.level),
+        ...r.files.map(f => h("p", {className:"level-file mono"}, f)),
+        h("p", {className:"level-path mono"}, r.path)
+      ))
+    ),
+    h("p", {className:"output-note"}, "Inheritance: Chapter → Module → Applet. Each narrows from the level above. Module blueprint is system-generated from research (includes applet placement recommendations). Applet ideal screen sequences are generated during applet review.")
+  );
+  el.appendChild(researchCard);
+
+  // Review
+  const reviewCard = h("div", {className:"output-card"},
+    h("div", {className:"output-header"},
+      h("span", {className:"schema-tag mono"}, "S§2"),
+      h("span", {className:"output-title"}, "Review Output")
+    ),
+    ...REVIEW_SECTIONS.map(s => h("div", {className:"review-item"},
+      h("span", {className:"review-dot"}),
+      h("span", {className:"review-text"}, s)
+    )),
+    h("div", {className:"file-tags"},
+      h("span", {className:"file-tag mono"}, "MODULE_REVIEW.md"),
+      h("span", {className:"file-tag mono"}, "APPLET_[N]_REVIEW.md")
+    )
+  );
+  el.appendChild(reviewCard);
+
+  // Knowledge trace
+  el.appendChild(h("div", {className:"output-card"},
+    h("div", {className:"output-header"},
+      h("span", {className:"schema-tag mono"}, "S§3"),
+      h("span", {className:"output-title"}, "Knowledge Trace")
+    ),
+    h("p", {className:"review-text", innerHTML: 'Chapter-level single file. Module entries tagged <code class="mono" style="color:#eab308">[M01]</code>, applet entries tagged <code class="mono" style="color:#eab308">[M01:A1]</code>. Tracks: concepts introduced, concepts assumed, vocabulary, gaps.'}),
+    h("span", {className:"file-tag mono", style:{display:"inline-block",marginTop:"8px"}}, "KNOWLEDGE_TRACE.md")
+  ));
+
+  // Batch summary
+  el.appendChild(h("div", {className:"output-card"},
+    h("div", {className:"output-header"},
+      h("span", {className:"schema-tag mono"}, "S§4"),
+      h("span", {className:"output-title"}, "Batch Summary")
+    ),
+    h("p", {className:"review-text"}, "Per-module verdict table, per-applet verdict table, cross-batch patterns, chapter progression analysis, knowledge trace gaps, recommended fix order."),
+    h("span", {className:"file-tag mono", style:{display:"inline-block",marginTop:"8px"}}, "BATCH_SUMMARY.md")
+  ));
+
+  // Render output
+  el.appendChild(h("div", {className:"output-card"},
+    h("div", {className:"output-header"},
+      h("span", {className:"schema-tag mono"}, "S§6"),
+      h("span", {className:"output-title"}, "Render Output")
+    ),
+    h("p", {className:"review-text"}, "Interactive HTML companion to any review .md. Inline CSS/JS, thumbnails in sibling _assets/ folder via relative paths. Verdict banner, collapsible quadrant cards, slide gallery with click-to-overlay annotations, visual Path to 100 with before-state thumbnails and action captions, tag filters."),
+    h("div", {className:"file-tags", style:{marginTop:"8px"}},
+      h("span", {className:"file-tag mono"}, "MODULE_REVIEW.html"),
+      h("span", {className:"file-tag mono"}, "APPLET_[N]_REVIEW.html")
+    ),
+    h("p", {className:"output-note"}, "1 LLM call (blurbs/annotations). All other steps are code. Pre-flight checks validate review structure and PPT availability before rendering.")
+  ));
+}
+
+// ── TAB CONTROLLER ──
+
+function switchView(id) {
+  currentView = id;
+  document.querySelectorAll(".view").forEach(v => v.classList.add("hidden"));
+  document.getElementById("view-" + id).classList.remove("hidden");
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.id === id));
+  if (id === "commands") renderCommands();
+  else if (id === "documents") renderDocuments();
+  else if (id === "scoring") renderScoring();
+  else if (id === "outputs") renderOutputs();
+}
+
+// ── INIT ──
+
+const tabContainer = document.getElementById("tabs");
+["commands","documents","scoring","outputs"].forEach(id => {
+  const btn = h("button", {className:"tab" + (id === "commands" ? " active" : ""), "data-id": id, onClick: () => switchView(id)}, id.charAt(0).toUpperCase() + id.slice(1));
+  tabContainer.appendChild(btn);
+});
+
+switchView("commands");
+</script>
+</body>
+</html>
